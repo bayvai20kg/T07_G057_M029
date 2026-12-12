@@ -7,12 +7,15 @@ dataset/train/labels/*
 !dataset/train/labels/*.json
 
 dataset/calib/*
+!dataset/calib/images/
 !dataset/calib/annotations_bdd10.json
 
 dataset/eval/*
+!dataset/eval/images/
 !dataset/eval/annotations_bdd10.json
 
 dataset/pilot/*
+!dataset/pilot/images/
 !dataset/pilot/annotations_bdd10.json
 results/pilot/cvat_upload_100_images/
 dataset/bdd_remaining_det/
