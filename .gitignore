@@ -1,0 +1,51 @@
+# Dataset archives & extracted heavy data (do not push >100MB files to GitHub)
+dataset/*.zip
+dataset/_archive/
+dataset/train/*
+!dataset/train/labels/
+dataset/train/labels/*
+!dataset/train/labels/*.json
+
+dataset/calib/*
+!dataset/calib/annotations_bdd10.json
+
+dataset/eval/*
+!dataset/eval/annotations_bdd10.json
+
+dataset/pilot/*
+!dataset/pilot/annotations_bdd10.json
+results/pilot/cvat_upload_100_images/
+dataset/bdd_remaining_det/
+dataset/train_expanded/
+dataset/labels/
+kaggle_upload/
+dataset/bdd100k/
+dataset/bdd100k_labels_release/
+dataset/bdd100k_seg/
+
+# Training outputs, checkpoints & working directories
+*_work/
+checkpoints*/
+runs*/
+*.pt
+*.pth
+*.mp4
+clip/
+!models/**/*.pt
+models/raw_weight/sam3.pt
+models/stage5_epoch11_best.pt
+models/stage5-session*.zip
+archive/
+tmp/
+!kaggle/*.ipynb
+!kaggle/**/*.ipynb
+
+# Python & Jupyter cache
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.DS_Store
+Thumbs.db
+
+# GT audit: generated CVAT tasks (rebuild with scripts/gt_audit/export_cvat.py) and staged images
+results/gt_audit/cvat/

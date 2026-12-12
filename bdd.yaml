@@ -1,0 +1,24 @@
+# BDD100K 10-Class Unified Schema (Target Taxonomy)
+nc: 10
+names:
+  0: person
+  1: rider
+  2: car
+  3: bus
+  4: truck
+  5: bike
+  6: motor
+  7: traffic light
+  8: traffic sign
+  9: train
+
+# Mapping tu kitti.yaml (0..7) sang bdd.yaml (0..9), -1 la bo qua (ignore)
+kitti_to_bdd_id:
+  0: 2   # car -> car
+  1: 2   # van -> car
+  2: 4   # truck -> truck
+  3: 0   # pedestrian -> person
+  4: 0   # Person_sitting -> person
+  5: 1   # cyclist -> rider
+  6: 9   # tram -> train
+  7: -1  # misc -> ignore

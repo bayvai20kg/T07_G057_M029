@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 960" width="880" height="960" style="background:#18181B">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap');
+  text { font-family: 'Inter', 'Segoe UI', system-ui, sans-serif; }
+</style>
+<defs>
+  <marker id="arr" markerWidth="9" markerHeight="6" refX="8" refY="3" orient="auto">
+    <polygon points="0 0, 9 3, 0 6" fill="#E4E4E7" />
+  </marker>
+</defs>
+<rect x="0" y="0" width="880" height="960" fill="#18181B" />
+<g><rect x="70" y="26" width="740" height="102" rx="8" fill="#27272A" stroke="#A78BFA" stroke-width="1.3" />
+<rect x="84" y="37" width="61.2" height="22" rx="4" fill="#202024" stroke="#A78BFA" stroke-width="1" /><text x="114.6" y="52" text-anchor="middle" font-size="11.5" font-weight="600" fill="#A78BFA">STEP 1</text>
+<text x="157.2" y="53" font-size="14" font-weight="600" fill="#F4F4F5">Chuẩn bị Dữ liệu (22,000 ảnh — Focus 2D BBox)</text>
+<text x="86" y="80" font-size="12.5" font-weight="400" fill="#D4D4D8">• Train: 2k BDD (10 class)  |  CALIB: 4k BDD  |  EVAL: 8k  |  PILOT: 8k (0% overlap)</text>
+<text x="86" y="100" font-size="12.5" font-weight="400" fill="#D4D4D8">• Cross-Domain KITTI (1.5k EVAL + 1.5k PILOT): KHÔNG train, chỉ chấm trên 5 class chung</text>
+</g>
+<g><rect x="70" y="166" width="740" height="102" rx="8" fill="#27272A" stroke="#38BDF8" stroke-width="1.3" />
+<rect x="84" y="177" width="61.2" height="22" rx="4" fill="#202024" stroke="#38BDF8" stroke-width="1" /><text x="114.6" y="192" text-anchor="middle" font-size="11.5" font-weight="600" fill="#38BDF8">STEP 2</text>
+<text x="157.2" y="193" font-size="14" font-weight="600" fill="#F4F4F5">Pre-label Model &amp; Calibration (trên CALIB 4k)</text>
+<text x="86" y="220" font-size="12.5" font-weight="400" fill="#D4D4D8">• Pre-labeler: YOLOv11l Finetuned 1280px Stage 3 (mAP50-95 = 0.2981, đối chứng YOLOv12l)</text>
+<text x="86" y="240" font-size="12.5" font-weight="400" fill="#D4D4D8">• Platt T* = 0.6650, b* = +0.8718 | ECE CALIB 0.0029 (in-sample), EVAL-BDD 0.0037</text>
+</g>
+<g><rect x="70" y="306" width="740" height="126" rx="8" fill="#27272A" stroke="#FBBF24" stroke-width="1.3" />
+<rect x="84" y="317" width="61.2" height="22" rx="4" fill="#202024" stroke="#FBBF24" stroke-width="1" /><text x="114.6" y="332" text-anchor="middle" font-size="11.5" font-weight="600" fill="#FBBF24">STEP 3</text>
+<text x="157.2" y="333" font-size="14" font-weight="600" fill="#F4F4F5">Chấm điểm Rủi ro 5 Cờ (Expected Error Risk Policy)</text>
+<text x="86" y="360" font-size="12.5" font-weight="400" fill="#D4D4D8">• 5 cờ: low_conf (1-p_cal) · tiny (&lt;225 px²) · overlap (IoU&gt;0.55/0.70) · n_low [0.10-0.25) · rare_class</text>
+<text x="86" y="380" font-size="12.5" font-weight="400" fill="#D4D4D8">• Tổng lỗi kỳ vọng:  risk_score = sum(1 - p_cal) + 0.35·n_low + 0.30·n_tiny + 0.50·n_ov + 0.40·n_rare</text>
+<text x="86" y="400" font-size="12.5" font-weight="400" fill="#D4D4D8">• Ngưỡng khóa từ CALIB τ* = 9.77207914 | Top-K% để so sánh cùng ngân sách</text>
+</g>
+<g><rect x="70" y="492" width="345" height="64" rx="8" fill="#27272A" stroke="#FB7185" stroke-width="1.3" /><text x="242.5" y="519" text-anchor="middle" font-size="13.5" font-weight="600" fill="#FB7185">Nhánh Review (CVAT)</text><text x="242.5" y="540" text-anchor="middle" font-size="12" font-weight="400" fill="#D4D4D8">risk_score &gt;= τ*  (kèm Reason Tags 5 cờ)</text></g>
+<g><rect x="465" y="492" width="345" height="64" rx="8" fill="#27272A" stroke="#34D399" stroke-width="1.3" /><text x="637.5" y="519" text-anchor="middle" font-size="13.5" font-weight="600" fill="#34D399">Nhánh Auto-Accept (Pass)</text><text x="637.5" y="540" text-anchor="middle" font-size="12" font-weight="400" fill="#D4D4D8">risk_score &lt; τ*  (tự động chấp nhận)</text></g>
+<g><rect x="70" y="616" width="740" height="126" rx="8" fill="#27272A" stroke="#FBBF24" stroke-width="1.3" />
+<rect x="84" y="627" width="61.2" height="22" rx="4" fill="#202024" stroke="#FBBF24" stroke-width="1" /><text x="114.6" y="642" text-anchor="middle" font-size="11.5" font-weight="600" fill="#FBBF24">STEP 4</text>
+<text x="157.2" y="643" font-size="14" font-weight="600" fill="#F4F4F5">Benchmark Offline &amp; Chốt Policy (trên EVAL 8k, có GT)</text>
+<text x="86" y="670" font-size="12.5" font-weight="400" fill="#D4D4D8">• Bộ nhãn cuối = Nhánh Review (giả lập sửa sạch 100%) + Nhánh Auto-Accept</text>
+<text x="86" y="690" font-size="12.5" font-weight="400" fill="#D4D4D8">• So sánh công bằng A / B / C tại CÙNG % Review (BDD 10 class &amp; KITTI 5 class chung)</text>
+<text x="86" y="710" font-size="12.5" font-weight="400" fill="#D4D4D8">• Đo Error Recall · Final Dataset Leakage (4 lỗi) · AutoPrec/Rec  -&gt;  CHỐT CỨNG Policy final</text>
+</g>
+<g><rect x="70" y="782" width="740" height="146" rx="8" fill="#27272A" stroke="#38BDF8" stroke-width="1.3" />
+<rect x="84" y="793" width="61.2" height="22" rx="4" fill="#202024" stroke="#38BDF8" stroke-width="1" /><text x="114.6" y="808" text-anchor="middle" font-size="11.5" font-weight="600" fill="#38BDF8">STEP 5</text>
+<text x="157.2" y="809" font-size="14" font-weight="600" fill="#F4F4F5">Đo Số liệu Báo cáo cuối &amp; Pilot CVAT (trên PILOT 8k)</text>
+<text x="86" y="836" font-size="12.5" font-weight="400" fill="#D4D4D8">• Áp đúng 1 Policy final duy nhất (KHÔNG chỉnh sửa Policy nữa)</text>
+<text x="86" y="856" font-size="12.5" font-weight="400" fill="#D4D4D8">• Báo cáo BDD tại ngưỡng khóa, KITTI top-40% | Spot-check 5%, CI 95% theo cụm ảnh</text>
+<text x="86" y="876" font-size="12.5" font-weight="400" fill="#D4D4D8">• Người thật bấm giờ CVAT trên mẫu 10–100 ảnh -&gt; Estimator (phút công, số người, MAPE)</text>
+<text x="86" y="896" font-size="12.5" font-weight="400" fill="#D4D4D8">• (Mở rộng Production sau triển khai: vượt trần lỗi lọt -&gt; siết τ*)</text>
+</g>
+<polyline points="440,128 440,166" fill="none" stroke="#71717A" stroke-width="1.5" marker-end="url(#arr)" />
+<polyline points="440,268 440,306" fill="none" stroke="#71717A" stroke-width="1.5" marker-end="url(#arr)" />
+<polyline points="300,432 300,462 242,462 242,492" fill="none" stroke="#FB7185" stroke-width="1.5" marker-end="url(#arr)" />
+<g><rect x="199.0" y="450" width="86.0" height="24" rx="4" fill="#18181B" stroke="#323238" stroke-width="1" /><text x="242" y="466" text-anchor="middle" font-size="11" font-weight="500" fill="#A1A1AA">risk &gt;= τ*</text></g>
+<polyline points="580,432 580,462 637,462 637,492" fill="none" stroke="#34D399" stroke-width="1.5" marker-end="url(#arr)" />
+<g><rect x="597.4" y="450" width="79.2" height="24" rx="4" fill="#18181B" stroke="#323238" stroke-width="1" /><text x="637" y="466" text-anchor="middle" font-size="11" font-weight="500" fill="#A1A1AA">risk &lt; τ*</text></g>
+<polyline points="242,556 242,586 340,586 340,616" fill="none" stroke="#71717A" stroke-width="1.5" marker-end="url(#arr)" />
+<polyline points="637,556 637,586 540,586 540,616" fill="none" stroke="#71717A" stroke-width="1.5" marker-end="url(#arr)" />
+<polyline points="440,742 440,782" fill="none" stroke="#71717A" stroke-width="1.5" marker-end="url(#arr)" />
+<g><rect x="373.2" y="750" width="133.6" height="24" rx="4" fill="#18181B" stroke="#323238" stroke-width="1" /><text x="440" y="766" text-anchor="middle" font-size="11" font-weight="500" fill="#A1A1AA">Khóa Policy final</text></g>
+</svg>

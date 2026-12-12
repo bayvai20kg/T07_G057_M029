@@ -1,0 +1,344 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage{fontspec,geometry,graphicx,amsmath}
+\geometry{left=1.9cm,right=1.9cm,top=1.75cm,bottom=1.8cm}
+\setmainfont{Calibri}
+\newfontfamily\titleface{Times New Roman}
+\setmonofont[Scale=0.83]{Consolas}
+\graphicspath{{../archive/m29-legacy/results/pilot/figures/}{archive/m29-legacy/results/pilot/figures/}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\renewcommand{\arraystretch}{1.36}
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{0pt}{1.0ex}{0.6ex}{\titleface\fontsize{17}{21}\selectfont}}
+\renewcommand\subsection{\@startsection{subsection}{2}{0pt}{1.4ex}{0.5ex}{\titleface\fontsize{14}{17}\selectfont}}
+\def\ps@memo{\def\@oddhead{}\def\@evenhead{}\def\@oddfoot{\hfill\footnotesize\thepage\ / \pageref{pg:last}}\let\@evenfoot\@oddfoot}
+\makeatother
+\pagestyle{memo}
+\DeclareMathSizes{12}{10.95}{8}{6}
+\setlength{\emergencystretch}{2em}
+\renewcommand{\normalsize}{\fontsize{12}{15.3}\selectfont}
+\renewcommand{\small}{\fontsize{11}{13.5}\selectfont}
+\newcommand{\source}[1]{\par{\small\special{color push gray 0.35}#1\special{color pop}\par}}
+\newcommand{\shadehead}{\noalign{\vbox to 0pt{\special{color push gray 0.94}\hrule width\linewidth height 1.68em\special{color pop}\vss}}}
+\newcommand{\hair}{\noalign{\vbox{\special{color push gray 0.84}\hrule width\linewidth height 0.35pt\special{color pop}}}}
+\begin{document}
+\normalsize
+{\titleface\fontsize{24}{27}\selectfont Báo cáo đối chiếu mục tiêu M29\\ YOLO11l Stage 3 — Nhóm 57\par}
+{\small 11 tháng 12 năm 2026 \quad · \quad Nhóm 57 tổng hợp sau phản hồi WBS 1.1.3 ngày 09/12/2026\par}
+
+\section*{Tóm tắt}
+
+Trên PILOT-BDD, chính sách C đưa 60,09\% số lỗi vào hàng đợi khi chọn 41,12\% ảnh. Các ảnh được chọn chứa 58,81\% số vật thể. Vì vậy, phần lớn lợi thế đến từ việc ưu tiên ảnh đông vật thể. Ở cùng ngân sách 40\% ảnh, C chỉ hơn cách đếm box 0,38 điểm phần trăm; khoảng tin cậy 95\% của hiệu số chứa 0.
+
+Trên cùng 150 ảnh, CVAT ghi nhận 8,90 giờ ở lượt pilot label và 3,67 giờ ở lượt pilot check. Theo xác nhận của người phụ trách, giappd dùng model tạo nhãn trước cho 50 ảnh của Job \#48 trong pilot label. Thời gian chạy model chưa được đo riêng. Hai lượt chênh 58,72\% thời gian hoạt động CVAT; thiết kế này chưa đo được mức tiết kiệm so với gán tay hoàn toàn. Sau pilot check, số vật thể sót tăng từ 1.087 lên 1.212 so với nhãn gợi ý ban đầu.
+
+{\small\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}p{0.68cm}p{3.45cm}p{2.85cm}p{8.2cm}@{}}
+\shadehead
+Mã & Mục tiêu & Đánh giá & Số liệu và điều kiện\\\hair
+O1 & Tự nhận $\geq55\%$ ảnh & Đạt theo ảnh & 3.827/6.500 ảnh (58,88\%) và 41,19\% GT được tự nhận. Giờ công được đo trên mẫu riêng.\\\hair
+O2 & Đưa $\geq55\%$ lỗi vào review & Đạt & 45.993/76.542 lỗi nằm trong hàng đợi. Lift theo vật thể là 1,02.\\\hair
+SC & C đạt ít nhất bằng confidence thô & Đạt & C cao hơn 1,28 / 1,38 / 1,20 điểm \% tại ngân sách 30 / 40 / 50\% ảnh. Cả ba CI so với đếm box đều chứa 0.\\\hair
+O3 & Giảm ECE, xét thêm mốc 0,05 & Đạt trên BDD & ECE từ 0,1612 xuống 0,0029 trên 132.221 box PILOT, đo ngoài tập hiệu chỉnh.\\\hair
+O4 & Tối đa 3 lỗi/100 GT & Chưa đạt & Nhánh tự nhận còn 46,91 lỗi/100 GT. Mức toàn tập là 19,32 nếu sửa hết lỗi trong hàng đợi.\\\hair
+C1 & Giám sát chất lượng bằng mẫu 5\% & Chờ duyệt quy tắc & 191 ảnh cho 46,58 lỗi/100 GT, CI 95\% [43,83; 49,33]. Đề xuất dùng trần 48,41.\\\hair
+\end{tabular*}}\par
+
+\source{Nguồn: báo cáo PILOT-BDD Stage 3, bảng benchmark của nhóm và chín job CVAT. Phụ lục ghi đường dẫn đối chiếu.}
+\newpage
+\section*{Phân tích chi tiết}
+
+\subsection*{1. Hàng đợi bắt nhiều lỗi vì chứa nhiều vật thể}
+
+Ở ngưỡng khóa $9{,}7721$, 2.673 ảnh được chọn chứa 92.986 GT, trung bình 34,79 GT/ảnh. Trong 3.827 ảnh tự nhận, con số này là 17,02. Lift theo vật thể bằng 60,09\% lỗi chia cho 58,81\% GT, tức chỉ 1,02. Bảng dưới giữ cố định 2.600/6.500 ảnh để so công bằng các cách xếp hạng.
+
+{\small\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\shadehead
+Xếp 2.600/6.500 ảnh theo & GT được review & Lỗi trong hàng đợi & Lift/GT\\\hair
+Ngẫu nhiên (kỳ vọng) & 40,00\% & 40,00\% & 1,00\\\hair
+Tổng độ bất định confidence thô & 57,92\% & 57,36\% & 0,99\\\hair
+Đếm box có confidence từ 0,10 & 58,75\% & 58,36\% & 0,99\\\hair
+Policy C & 57,49\% & 58,74\% & 1,02\\\hair
+Độ bất định trung bình mỗi box & 42,49\% & 48,19\% & 1,13\\\hair
+Oracle biết số GT & 60,78\% & 61,03\% & 1,00\\\hair
+Oracle biết số lỗi & 57,45\% & 64,84\% & 1,13\\\hair
+\end{tabular*}}\par
+
+\source{PILOT-BDD, 40\% ảnh. Hai oracle dùng nhãn chuẩn để minh họa giới hạn của việc xếp hạng.}
+
+\textbf{Gợi ý.} Khi báo O1 và O2, ghi cả tỷ lệ ảnh lẫn tỷ lệ GT. Đếm box là đối chứng sát với giá trị sử dụng thực tế của C.
+
+\subsection*{2. C hơn confidence thô; lợi thế so với đếm box còn nhỏ}
+
+{\small\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{}}
+\shadehead
+Ngân sách ảnh & C trừ confidence thô (điểm \%) & C trừ đếm box (điểm \%)\\\hair
+30\% (1.950 ảnh) & $+1,28\ [0,32;\ 2,24]$ & $+0,43\ [-0,55;\ 1,45]$\\\hair
+40\% (2.600 ảnh) & $+1,38\ [0,46;\ 2,33]$ & $+0,38\ [-0,51;\ 1,32]$\\\hair
+50\% (3.250 ảnh) & $+1,20\ [0,37;\ 2,01]$ & $+0,42\ [-0,36;\ 1,20]$\\\hair
+\end{tabular*}}\par
+
+Ở 40\% ảnh, C hơn confidence thô 1,38 điểm phần trăm (CI 95\% từ 0,46 đến 2,33). So với đếm box, hiệu số chỉ 0,38 điểm, CI từ $-0{,}51$ đến 1,32. EVAL-BDD cho cùng thứ tự ở mốc này: C bắt 58,40\% lỗi, đếm box 58,16\%, Platt đơn thuần 57,16\% và confidence thô 57,08\%.
+
+\source{Nguồn: \texttt{pilot\_figures\_metrics.json}, mục \texttt{fig1\_at\_40pct} và \texttt{fig2\_sc\_bootstrap}. CI ghép cặp theo ảnh, 2.000 lần, giữ hàng đợi cố định.}
+
+\textbf{Gợi ý.} Giữ năm cờ để reviewer biết cần kiểm gì. Khi giải thích mức tăng error recall, nêu tên đối chứng và khoảng tin cậy của hiệu số.
+\newpage
+\subsection*{3. Chọn theo số ảnh và chọn theo số vật thể cho kết quả khác nhau}
+
+Ở cùng 40\% ảnh, C bắt 58,74\% lỗi và đưa 57,49\% GT vào hàng đợi. Xếp theo độ bất định trung bình mỗi box bắt 48,19\% lỗi với 42,49\% GT. Nếu giữ ngân sách theo vật thể, thứ tự lại đổi.
+
+{\small\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\shadehead
+Ngân sách GT & Chỉ số & C & Bất định trung bình/box\\\hair
+50\% & Ảnh cần review & 33,6\% & 46,5\%\\\hair
+ & Lỗi trong hàng đợi & 51,1\% & 55,7\%\\\hair
+60\% & Ảnh cần review & 42,2\% & 55,4\%\\\hair
+ & Lỗi trong hàng đợi & 61,2\% & 65,4\%\\\hair
+\end{tabular*}}\par
+
+\source{Nguồn: phép đối chiếu PILOT-BDD trong memo mentor ngày 09/12, trang 3. Tỷ lệ GT là thước đo khối lượng gần đúng. Thời gian thực đo ở phát hiện 7.}
+
+\textbf{Gợi ý.} Dùng ngân sách ảnh cho O2. Khi đánh giá công sửa, đối chiếu thêm theo số GT và giây hoạt động. Giữ nguyên policy đã khóa khi công bố PILOT.
+
+\subsection*{4. Mục tiêu 3 lỗi/100 GT vẫn ngoài khả năng của policy hiện tại}\label{pg:leak}
+
+Từ 76.542 lỗi trên 158.103 GT, policy đưa 45.993 lỗi vào hàng đợi. Còn 30.549 lỗi trên 65.117 GT tự nhận (46,91/100 GT), hoặc 19,32/100 GT nếu chia cho toàn bộ 158.103 GT. Mức 19,32 là benchmark với giả định reviewer sửa hết lỗi được chuyển đến. Khi mọi ảnh đều được tự nhận, mức toàn tập là 48,41.
+
+\begin{center}
+\includegraphics[width=0.90\linewidth,height=7.1cm,keepaspectratio]{fig3_o4_leakage_curve.png}
+\end{center}
+
+Để đạt 3 lỗi/100 GT \textit{toàn tập}, C cần review 82,25\% ảnh, tương ứng 93,19\% GT. Oracle biết trước số lỗi cũng cần 77,63\% ảnh. Đường cong giả định mọi lỗi trong ảnh đã review đều được sửa.
+
+\source{Nguồn: \texttt{pilot\_final\_report.json} và \texttt{fig3\_o4\_milestones}.}
+\newpage
+\subsection*{5. Trần audit cũ báo động thường xuyên ngay ở chất lượng nền}
+
+Trần cũ 49,93 lỗi/100 GT cao hơn mức 48,41 khi tự nhận toàn bộ ảnh. Trên 191 ảnh kiểm mẫu, nhóm đếm được 1.485 lỗi/3.188 GT, tức 46,58 lỗi/100 GT. CI 95\% theo cụm ảnh là [43,83; 49,33].
+
+Nhóm mô phỏng 5.000 lần lấy 191 ảnh từ 3.827 ảnh tự nhận. Bảng cho biết tỷ lệ lần kích hoạt ở mức nền và khi cộng thêm 2, 3 hoặc 5 lỗi/100 GT vào ước lượng mỗi mẫu.
+
+{\small\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\shadehead
+Quy tắc kích hoạt & Nền (+0) & +2 & +3 & +5\\\hair
+Cận trên CI $>$ 49,93 (cũ) & 42,24\% & 88,10\% & 96,76\% & 99,90\%\\\hair
+Ước lượng điểm $>$ 48,41 & 14,44\% & 62,74\% & 85,32\% & 99,32\%\\\hair
+Cận dưới CI $>$ 48,41 & 0,10\% & 5,36\% & 17,84\% & 69,98\%\\\hair
+\end{tabular*}}\par
+
+Dùng ước lượng điểm vượt 48,41 sẽ báo động ở 14,44\% lần khi chất lượng giữ nguyên và phát hiện 85,32\% lần suy giảm +3. Dùng cận dưới CI giảm báo động nền còn 0,10\%, nhưng độ nhạy ở +3 cũng giảm còn 17,84\%.
+
+\textbf{Gợi ý.} Nhóm đề xuất để mentor duyệt quy tắc ước lượng điểm vượt 48,41. Khi kích hoạt, thử hạ ngưỡng xuống $0{,}85\tau$, review phần bổ sung và lấy mẫu lại. Cấu hình đang lưu trường trần đã duyệt là \texttt{null}.
+
+\subsection*{6. Vật thể sót chiếm phần lớn lỗi và thường thiếu box để gắn cờ}
+
+{\small\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\shadehead
+Loại lỗi trên PILOT-BDD & Số lỗi & Tỷ trọng & Nằm trong hàng đợi\\\hair
+Vật thể sót (FN) & 43.479 & 56,8\% & 58,1\%\\\hair
+Box thừa & 17.597 & 23,0\% & 61,8\%\\\hair
+Box lệch & 12.315 & 16,1\% & 65,2\%\\\hair
+Sai lớp & 3.151 & 4,1\% & 57,4\%\\\hair
+\end{tabular*}}\par
+
+Hàng đợi chứa 58,81\% GT và bắt 58,1\% lỗi bỏ sót. Trong số vật thể sót, 78,9\% nhỏ hơn $32\times32$ px và chỉ 36,8\% có ứng viên confidence 0,10--0,25 ở gần (IoU ít nhất 0,30). Với lỗi trên box đã có, kiểm 30\% box có xác suất thấp nhất bắt 62,44\% lỗi; kiểm 40\% bắt 75,22\%.
+
+\textbf{Gợi ý.} Cho reviewer hai lượt kiểm riêng: sửa sai lớp, box thừa và lệch trên nhãn gợi ý, sau đó quét toàn ảnh tìm vật thể nhỏ bị sót.
+
+\source{Nguồn: \texttt{fig4\_errors}, \texttt{fig5\_c1\_sim} và phân tích vật thể sót ở trang 5 memo mentor.}
+\newpage
+\subsection*{7. Job \#48 có dùng model trong lượt pilot label}\label{pg:cvat}
+
+Hai lượt pilot label và pilot check dùng cùng 150 ảnh và cùng nhãn chuẩn. Nhóm chia ngẫu nhiên lại các ảnh cho ba người ở mỗi lượt. Riêng giappd gặp lại 16/50 ảnh giữa Job \#48 (pilot label) và Job \#33 (pilot check). Spot-check dùng bộ ảnh khác, có 147/150 ảnh hoàn tất.
+
+{\small\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\shadehead
+Tác vụ & Ảnh & GT & Giờ công & Giây/ảnh & Giây/GT & Thao tác box\\\hair
+Pilot label & 150 & 4.244 & 8,90 & 213,65 & 7,55 & 3.160\\\hair
+Sửa gợi ý & 150 & 4.244 & 3,67 & 88,19 & 3,12 & 673\\\hair
+Spot-check & 147 & 2.482 & 1,96 & 48,00 & 2,84 & 447\\\hair
+\end{tabular*}}\par
+
+Pilot check ghi nhận ít hơn 18.818,292 giây (5 giờ 13 phút 38 giây) và 78,70\% thao tác box so với pilot label. Riêng Job \#48 ghi 3.981,589 giây (79,63 giây/ảnh) trên 50 ảnh, 1.359 GT. Giappd thêm 1.165, sửa 46 và xóa 15 box; số box trả về là 1.150. Log này đếm hoạt động trên CVAT, không phân biệt box vẽ tay với box bắt nguồn từ model. Nguồn xác nhận cách làm là người phụ trách thí nghiệm.
+
+\subsection*{Đối chiếu thời điểm và thao tác của từng job}
+
+{\small\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrrrr@{}}
+\shadehead
+Tác vụ & Người / job & Ảnh & Giây hoạt động & Thêm & Sửa & Xóa & Cập nhật job*\\\hair
+Pilot label & dung123 / 47 & 50 & 11.134,148 & 797 & 6 & 1 & 10/12 19:52\\\hair
+ & giappd* / 48 & 50 & 3.981,589 & 1.165 & 46 & 15 & 10/12 14:11\\\hair
+ & phukhuu39 / 49 & 50 & 16.931,711 & 1.119 & 10 & 1 & 10/12 01:52\\\hair
+Sửa gợi ý & dung123 / 32 & 50 & 4.240,361 & 23 & 121 & 148 & 09/12 15:39\\\hair
+ & giappd / 33 & 50 & 3.231,129 & 14 & 57 & 59 & 10/12 04:09\\\hair
+ & phukhuu39 / 34 & 50 & 5.757,666 & 29 & 113 & 109 & 09/12 12:56\\\hair
+Spot-check & dung123 / 50 & 49 & 1.451,953 & 10 & 50 & 47 & 10/12 19:50\\\hair
+ & giappd / 51 & 49 & 2.494,120 & 27 & 60 & 60 & 10/12 19:35\\\hair
+ & phukhuu39 / 52 & 49 & 3.109,974 & 51 & 96 & 46 & 10/12 11:17\\\hair
+\end{tabular*}}\par
+
+\source{*Job \#48 có model hỗ trợ. Thời điểm trong bảng theo giờ Việt Nam (UTC+7), tháng 12/2026. Đây là thời điểm cập nhật cuối của job. Analytics đồng bộ ngày 10/12 lúc 21:10--21:12, sau các mốc cập nhật. Thời lượng lấy từ giây hoạt động của người được giao ở cấp task.}
+
+\source{Đối soát bằng timing-manual.csv hoặc timing-review.csv với review-log.csv trong từng ZIP. Chỉ cộng hoạt động của người được giao một lần cho mỗi job; loại các dòng của tài khoản khác, kể cả các lượt thêm pre-label ban đầu.}
+
+\textbf{Gợi ý.} Giữ Job \#48 trong thống kê lượt pilot label và đánh dấu có model hỗ trợ. Muốn đo riêng tác động của pre-label, cần đối chứng gán từ ảnh trống đã kiểm tra cùng với số đo công tạo/import nhãn. Bỏ riêng Job \#48 cũng làm mất tính ghép cặp của toàn bộ 150 ảnh.
+\newpage
+\section*{Sau khi bấm giờ, chất lượng nhãn thay đổi ra sao?}
+
+Chấm lại \texttt{review-results.json} theo cùng GT. Ghép tham lam 1--1 theo IoU: dưới 0,10 là box thừa, từ 0,10 đến dưới 0,50 là lệch box, từ 0,50 xét đúng/sai lớp. GT còn lại là FN. Pre-label xếp theo confidence và lọc từ 0,25; nhãn người có cùng trọng số, giữ thứ tự xuất trong ZIP khi ghép. Tổng lỗi là tổng của bốn loại.
+
+{\small\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
+\shadehead
+Mẫu / nhãn & GT & Sai lớp & Lệch & Thừa & Sót & Tổng lỗi & Lỗi/100 GT\\\hair
+150 ảnh / pre-label & 4.244 & 237 & 300 & 475 & 1.087 & 2.099 & 49,46\\\hair
+150 ảnh / đã sửa & 4.244 & 222 & 271 & 350 & 1.212 & 2.055 & 48,42\\\hair
+150 ảnh / pilot label & 4.244 & 200 & 310 & 271 & 1.451 & 2.232 & 52,59\\\hair
+147 ảnh / pre-label & 2.482 & 36 & 175 & 249 & 663 & 1.123 & 45,25\\\hair
+147 ảnh / spot-check & 2.482 & 29 & 150 & 199 & 678 & 1.056 & 42,55\\\hair
+\end{tabular*}}\par
+
+Trên 150 ảnh, lượt sửa giảm được 125 box thừa nhưng để sót thêm 125 vật thể. Precision tăng từ 72,14\% lên 75,07\%, recall giảm từ 61,73\% xuống 59,83\%. Đầu ra pilot label trên cùng ảnh đạt precision 74,51\% và recall 53,79\%. Kết quả này giải thích vì sao tỷ lệ lỗi nằm trong hàng đợi (O2) chỉ đo tiềm năng của khâu chọn ảnh. Chất lượng nhãn cuối còn phụ thuộc vào việc reviewer tìm lại vật thể bị sót.
+
+\subsection*{Hiệu số theo từng cặp ảnh}
+
+{\small\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\shadehead
+Nhãn sau sửa so với & Ít lỗi hơn & Bằng nhau & Nhiều lỗi hơn & Chênh lệch [CI 95\%]*\\\hair
+Pre-label gốc & 58 & 50 & 42 & $-1{,}04\ [-2{,}20;\ +0{,}14]$\\\hair
+Pilot label & 80 & 25 & 45 & $-4{,}17\ [-6{,}13;\ -2{,}27]$\\\hair
+\end{tabular*}}\par
+
+\source{*Đơn vị là lỗi/100 GT. Mỗi lần lấy lại 150 ảnh có hoàn lại, giữ cùng cặp nhãn và GT, rồi chia tổng chênh lệch lỗi cho tổng GT. CI lấy các phân vị 2,5\% và 97,5\% của 10.000 lần, seed 42, ảnh xếp theo tên. Khoảng này mô tả biến thiên theo ảnh trong mẫu, chưa bao quát biến thiên giữa các nhóm reviewer.}
+
+Mức giảm trung bình 1,04 lỗi/100 GT sau khi sửa nhãn gợi ý có khoảng tin cậy chứa 0. So với đầu ra pilot label trên đúng 150 ảnh, pilot check có ít hơn 177 lỗi. Pilot label bao gồm 50 ảnh có model hỗ trợ và 104/150 ảnh được phân cho người khác giữa hai lượt; do đó chưa thể quy chênh lệch chất lượng cho riêng việc dùng model.
+
+\textbf{Gợi ý.} Báo cả số lỗi còn lại cùng mức tiết kiệm thời gian. Trên 75 ảnh rủi ro cao, số FN tăng từ 677 lên 751 sau thao tác. Trên 75 ảnh dưới ngưỡng, số FN tăng từ 410 lên 461.
+
+\source{Nguồn: \texttt{review-results.json} của từng ZIP. Hai nhóm 75 ảnh có lần lượt 2.694 và 1.550 GT. Nhãn đã sửa còn 1.319 và 736 lỗi.}
+\newpage
+\section*{Đánh giá tổng thể}
+
+{\small\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}p{3.1cm}p{3.5cm}p{8.9cm}@{}}
+\shadehead
+Khía cạnh & Đánh giá & Lý do\\\hair
+Chọn ảnh & Đạt O1, O2 và SC & Tự nhận 58,88\% ảnh và bắt 60,09\% lỗi. Ở cùng 40\% ảnh, CI của hiệu số giữa C và đếm box chứa 0.\\\hair
+Hiệu chỉnh & Đạt O3 trên BDD & ECE PILOT giảm từ 0,1612 xuống 0,0029. Trên KITTI, ECE tăng từ 0,2319 lên 0,3355.\\\hair
+Chất lượng nhãn & Chưa đạt O4 & Nhánh tự nhận còn 46,91 lỗi/100 GT. Sau sửa gợi ý trên mẫu CVAT, số lỗi giảm 44 nhưng số FN tăng 125.\\\hair
+Công thực hiện & Đã đo hoạt động CVAT & Pilot check ít hơn pilot label 5 giờ 13 phút 38 giây. Job \#48 có dùng model, chưa có số đo riêng cho bước suy luận.\\\hair
+Giám sát & Đã mô phỏng C1 & Ở mức suy giảm +3 lỗi/100 GT, quy tắc đề xuất phát hiện 85,32\%. Mentor còn cần duyệt tỷ lệ báo động nền 14,44\%.\\\hair
+\end{tabular*}}\par
+
+\subsection*{Dự toán nguồn lực cho 6.500 ảnh}
+
+Giữ quy mô PILOT-BDD, 2.673 ảnh review và 191 ảnh spot-check. Dùng các giá trị giây/ảnh chưa làm tròn ở trang~\pageref{pg:cvat}. Dự toán review và spot-check là $(2.673\times88{,}1944+191\times48{,}0003)/60=\mathbf{4.081{,}86}$ phút công (68,03 giờ). Mốc 385,76 giờ chỉ là phép ngoại suy thời gian CVAT theo hỗn hợp cách làm của pilot label. Chưa có định mức gán tay thuần trên cả 150 ảnh. Ví dụ, với 6 giờ thao tác hữu ích/người/ngày và thời hạn 5 ngày, cần làm tròn lên thành 3 người cho quy trình có review.
+
+Hai định mức trên 150 ảnh cùng lấy từ mẫu trộn 75/75; mẫu pilot label có 28,29 GT/ảnh, so với 24,32 GT/ảnh toàn PILOT và 34,79 GT/ảnh trong hàng đợi. Do log gộp cấp task, chưa thể tách riêng giây cho 75 ảnh rủi ro cao. Dự toán loại trừ thời gian giao việc, đào tạo và xử lý bất đồng.
+
+\textbf{Sai số dự báo giữa người làm.} Lần lượt giữ lại một job, dùng tốc độ của hai người còn lại cùng tác vụ để dự báo thời gian job đó. MAPE (trung bình $|\text{dự báo}-\text{thực tế}|/\text{thực tế}$) trên ba job là 104,63\% giữa ba job pilot label có cách làm khác nhau, 31,94\% với sửa gợi ý và 46,03\% với spot-check. Đây là kiểm tra chéo nội bộ, mỗi tác vụ chỉ có ba job. Bảng tính kèm báo cáo cho phép đổi quy mô và thời hạn.
+
+\source{Nguồn: ba ZIP CVAT và bảng tính đi kèm. Các ô giả định cho phép thay đổi quy mô, tỷ lệ review, số ngày và số giờ hữu ích mỗi ngày.}
+\newpage
+\section*{Hướng phát triển}
+
+Các việc dưới đây bám theo ba mức trong memo ngày 09/12. Với Stage 3, nhóm đã có số đo thời gian, đối chứng đếm box và oracle, CI trên PILOT, đường cong lỗi lọt và mô phỏng audit. Hai việc còn ảnh hưởng trực tiếp tới nghiệm thu là duyệt ngưỡng audit và xác nhận mức công trên mẫu đại diện.
+
+\subsection*{Mức 1 — Chốt tiêu chí và kiểm chứng ước lượng công}
+
+{\small\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}p{3.7cm}p{5.6cm}p{6cm}@{}}
+\shadehead
+Việc & Căn cứ & Kết quả cần có\\\hair
+Chốt quy tắc C1 & Trần 48,41 và 191 ảnh kiểm mẫu cho tỷ lệ báo động nền 14,44\% nếu dùng ước lượng điểm. & Ghi quy tắc được duyệt, mức báo động chấp nhận và thời điểm lấy mẫu lại.\\\hair
+Đo công trên lô độc lập & Job \#48 dùng model trong pilot label; hai lượt có 104/150 ảnh đổi người. & Đo gán tay từ ảnh trống, thời gian model, import và review theo từng bước trên các lô tương đương.\\\hair
+\end{tabular*}}\par
+
+\subsection*{Mức 2 — Thử quy trình riêng cho lỗi trên box và lỗi bỏ sót}
+
+{\small\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}p{3.7cm}p{5.6cm}p{6cm}@{}}
+\shadehead
+Việc & Căn cứ & Kết quả cần có\\\hair
+Thử review theo box kết hợp rà toàn ảnh & 30\% box có xác suất thấp nhất chứa 62,44\% lỗi trên box. Sau sửa trên CVAT vẫn còn 1.212 FN. & Trên mẫu mới, đo giây/ảnh, số FN và lỗi/100 GT trước và sau từng lượt kiểm.\\\hair
+Kiểm tra nhãn chuẩn & Có 5.740 box nghi vấn trên 3.452 ảnh PILOT. Ngay cả kịch bản sửa hết nghi vấn cũng còn 43,00 lỗi/100 GT tự nhận. & Hai người chấm và phân xử các trường hợp bất đồng, sau đó tính lại O4 trên GT đã xác nhận.\\\hair
+\end{tabular*}}\par
+
+\subsection*{Mức 3 — Cải thiện khả năng tìm vật thể nhỏ}
+
+Có 43.479 FN trên PILOT-BDD; 78,9\% trong số đó là vật thể nhỏ hơn $32\times32$ px. Ưu tiên thử suy luận theo ô hoặc bổ sung dữ liệu huấn luyện có vật thể nhỏ. Đánh giá trên tập mới bằng recall vật thể nhỏ, mật độ FN và số giờ review. Giữ PILOT hiện tại làm mốc lịch sử.
+\newpage
+\section*{Phụ lục. Dữ liệu, mô hình và nguồn kiểm chứng}\label{pg:sources}
+
+Mỗi ảnh được gán các khung chữ nhật (box) kèm lớp đối tượng. Mô hình sinh nhãn trước. Chính sách C dùng các dự đoán để chọn ảnh cần người kiểm tra. Khi đánh giá, nhóm đối chiếu dự đoán với nhãn chuẩn (GT) để đếm lỗi trong hai nhánh.
+
+\subsection*{Thiết lập Stage 3}
+
+{\small\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrp{7.1cm}@{}}
+\shadehead
+Tập & BDD & KITTI & Tổng ảnh & Vai trò\\\hair
+Train/val & 2.000 & 0 & 2.000 & 1.800 ảnh huấn luyện và 200 ảnh validation\\\hair
+CALIB & 4.000 & 0 & 4.000 & Fit Platt, chọn ngưỡng review trên BDD\\\hair
+EVAL & 6.500 & 1.500 & 8.000 & Đối chiếu các cách xếp hạng cùng ngân sách\\\hair
+PILOT & 6.500 & 1.500 & 8.000 & Áp ngưỡng khóa, kiểm mẫu và đo công CVAT\\\hair
+\end{tabular*}}\par
+
+Các chặng được so trên 200 ảnh validation có 3.677 vật thể. TTA là suy luận với các biến đổi ảnh tại thời điểm đánh giá. EVAL từng được dùng để chọn công thức C; kết luận chính dùng PILOT ở ngưỡng khóa từ CALIB.
+
+{\small\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\shadehead
+Mô hình & Cỡ ảnh (px) & Precision & Recall & mAP50 & mAP50--95\\\hair
+YOLOv12l, đối chứng & 640 & 0,630 & 0,455 & 0,479 & 0,272\\\hair
+YOLO11l, vòng 3 & 640 & 0,665 & 0,451 & 0,490 & 0,277\\\hair
+YOLO11l, Stage 2 & 1.280 & 0,668 & 0,492 & 0,520 & 0,295\\\hair
+YOLO11l, Stage 3 (TTA) & 1.280 & 0,635 & 0,501 & 0,511 & 0,2981\\\hair
+\end{tabular*}}\par
+
+Trên 80.923 box CALIB có confidence từ 0,25, ECE thô là 0,1616, sau Temperature Scaling là 0,1377 và sau Platt là 0,0029. Platt dùng $p_\mathrm{cal}=\sigma(\mathrm{logit}(p)/T+b)$ với $T=0{,}66496$, $b=0{,}87182$. ECE chia [0,1] thành 10 khoảng đều nhau, lấy trung bình có trọng số theo số box của độ lệch tuyệt đối giữa confidence trung bình và tỷ lệ đúng trong mỗi khoảng. Đúng nghĩa là khớp lớp và IoU ít nhất 0,50 theo phép ghép 1--1.
+
+Điểm C cộng độ bất định của các box giữ lại với số ứng viên yếu, box nhỏ, cặp chồng lấn và box lớp hiếm, với trọng số lần lượt 0,35 / 0,30 / 0,50 / 0,40. Ảnh có điểm từ 9,7721 trở lên được giao review.
+
+Với các box có confidence thô từ 0,25, nhóm gắn cờ nếu xác suất đã hiệu chỉnh dưới 0,55, diện tích box dưới 225 px², hoặc hai box cùng lớp chồng nhau với IoU trên 0,55 (khác lớp trên 0,70). Cờ lớp hiếm áp dụng cho bike, motor, rider, bus và train. Cờ nguy cơ bỏ sót bật khi có ít nhất tám ứng viên với confidence thô từ 0,10 đến dưới 0,25. Ảnh thiếu box đạt 0,25 cũng nhận cờ confidence thấp.
+
+\source{Đối chiếu theo miền: BDD có 10 lớp. KITTI dùng 5 lớp chung gồm person, rider, car, truck và train.}
+\newpage
+\section*{Phụ lục. Đường dẫn đối chiếu}
+
+\textbf{Yêu cầu nghiệm thu.} Tệp “Review memo mục tiêu số (WBS 1.1.3) - Nhóm 57.pdf”, trang 1--7, cung cấp tiêu chí O1--O4, SC, C1 và yêu cầu bổ sung số đo công. Sơ đồ trong \texttt{workflow/mentor.webp} xác định các bước chuẩn bị, hiệu chỉnh, chọn ảnh, benchmark và pilot.
+
+\textbf{Kết quả offline.} Các đường dẫn sau tính từ \texttt{archive/m29-legacy/}. Tham số hiệu chỉnh nằm trong thư mục \texttt{results/calib/}, tệp \texttt{calibration\_summary\_platt.json}. Hai báo cáo theo tập nằm trong \texttt{results/eval/} và \texttt{results/pilot/}, lần lượt là \texttt{eval\_final\_report.json} và \texttt{pilot\_final\_report.json}. Trong báo cáo PILOT, xem \texttt{domains.bdd100k} cho ngưỡng khóa và \texttt{ece\_on\_pilot} cho ECE. Ghép \texttt{review\_queue\_pilot.json} với \texttt{pilot\_cache.json} theo miền và tên ảnh để đếm GT.
+
+\textbf{Benchmark và mô phỏng.} Trong thư mục \texttt{results/pilot/figures/}, xem tệp \texttt{pilot\_figures\_metrics.json}. Mục \texttt{fig2\_sc\_bootstrap} lưu kết quả SC. Mục \texttt{fig5\_c1\_sim} lưu tỷ lệ cảnh báo. Đường cong lỗi lọt ở trang~\pageref{pg:leak} dùng số liệu cùng thư mục. Mô phỏng giữ nguyên độ rộng CI của mỗi mẫu khi cộng thêm mức suy giảm.
+
+\textbf{Đo CVAT.} Ba tệp ở gốc bản lưu: \texttt{pilot\_label.zip} (lô hỗn hợp, Job \#48 có model hỗ trợ), \texttt{pilot\_review.zip} (sửa gợi ý), \texttt{spot-review.zip} (kiểm mẫu). Mỗi gói có bảng timing, log, nhãn trả về và bộ dữ liệu đã đóng gói. Tên ảnh của hai gói đầu khớp 150/150; sau khi bỏ tiền tố số, dự đoán gốc khớp 150/150 với cache PILOT-BDD của Stage 3. Mẫu 191 ảnh dùng cho CI offline và 147 ảnh có thời gian thực hiện trả lời hai câu hỏi khác nhau.
+
+\textbf{Bảng tính nhân công.} Tệp \texttt{m29\_stage3\_du\_toan\_CVAT.xlsx} ở thư mục \texttt{output/}. Sheet CVAT ghi số giây, số ảnh và thao tác của từng job. Sheet Du toan tính tốc độ, sai số dự báo và nhu cầu nhân sự.
+
+\subsection*{Đối chiếu chất lượng theo ngưỡng trên cùng 150 ảnh}
+
+{\small\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\shadehead
+Nhóm ảnh & Ảnh & GT & Lỗi pre-label & Lỗi sau sửa & Lỗi pilot label\\\hair
+Dưới ngưỡng & 75 & 1.550 & 762 & 736 & 784\\\hair
+Từ ngưỡng trở lên & 75 & 2.694 & 1.337 & 1.319 & 1.448\\\hair
+Tổng & 150 & 4.244 & 2.099 & 2.055 & 2.232\\\hair
+\end{tabular*}}\par
+
+Nhóm trên ngưỡng chứa 63,48\% số GT của mẫu dù chỉ chiếm một nửa số ảnh. Sau sửa, nhóm này còn 48,96 lỗi/100 GT, so với 49,63 trước sửa. Nhóm dưới ngưỡng giảm từ 49,16 xuống 47,48. Cả hai nhóm đều có thêm vật thể sót sau sửa: từ 677 lên 751 ở nhóm trên ngưỡng và từ 410 lên 461 ở nhóm dưới ngưỡng.
+
+\source{Nhóm ghép hai ZIP theo tên ảnh, kiểm tra cùng GT và tính tổng bốn loại lỗi trên từng ảnh. Số liệu này chỉ mô tả mẫu thao tác thực tế.}
+
+\label{pg:last}
+\end{document}

@@ -1,0 +1,74 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{fontspec}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,graphicx,booktabs}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{../results/calib/}{results/calib/}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.6em}
+\title{M29 --- Báo cáo kỹ thuật Stage 5 epoch 11}
+\author{Confidence-Based Human Review trên BDD100K}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{Mô hình và dữ liệu}
+YOLO11l Stage 5 epoch 11 được dùng làm checkpoint cho quy trình hậu huấn luyện.
+Trên cùng 2.000 ảnh validation Stage 5, mô hình đạt mAP50--95 32,65\%, cao hơn đối chứng Stage 4
+2,90 điểm phần trăm. Recall là 51,95\%. CALIB gồm 4.000 ảnh BDD. EVAL và PILOT mỗi tập gồm
+6.500 ảnh BDD và 1.500 ảnh KITTI. Kết quả KITTI giới hạn ở năm lớp chung và báo riêng.
+Suy luận toàn ảnh tại kích thước 1280, FP32, lọc confidence từ 0,10. Các box từ 0,25 được
+dùng để ghép 1--1 với GT khi tính lỗi.
+
+\section{Hiệu chỉnh và điểm ưu tiên review}
+Platt scaling biến confidence thô $p$ thành
+$p_{\mathrm{cal}}=\sigma(\operatorname{logit}(p)/T+b)$.
+Trên CALIB, $T=0{,}57257$ và $b=1{,}43424$. ECE giảm từ 0,2276 xuống 0,0038
+trên chính tập đã dùng để fit. EVAL và PILOT cung cấp các phép đo ngoài tập fit.
+
+Gọi $u=\sum_{i\in H}(1-p_{\mathrm{cal},i})$, trong đó $H$ là tập box có confidence từ 0,25.
+Gọi $n_l,n_t,n_o,n_r$ lần lượt là số box confidence thấp, số box nhỏ, số cặp chồng lấn và
+số box thuộc lớp hiếm. Biến $z=1$ khi ảnh không có box trong $H$. Điểm dự đoán tổng lỗi
+được fit bằng bình phương tối thiểu với hệ số không âm. Kết quả trên CALIB, làm tròn:
+\[
+ C=1{,}740+1{,}066u+0{,}402n_l+0{,}134n_t+0{,}301n_r+3{,}341z.
+\]
+Hệ số của $n_o$ bằng 0 trên lần fit này. Nhãn dùng để fit là số lỗi sai lớp, lệch box, box
+thừa và bỏ sót cộng lại. Ngưỡng $\tau=11{,}8919$ chọn từ CALIB đưa 1.600/4.000 ảnh vào
+review. Nhóm này chứa 59,91\% số lỗi trên CALIB. Phần tự chấp nhận có 42,97 lỗi trên 100
+GT, tương ứng 18,19 lỗi còn lại trên 100 GT của toàn tập.
+
+Mô hình đối chiếu O4 dùng mục tiêu lỗi/GT. Các đặc trưng đếm được chia cho
+$\max(n_{\mathrm{box}},1)$, trong đó $n_{\mathrm{box}}$ là số box dự đoán từ confidence 0,10.
+Biến $z$ được giữ ở dạng nhị phân. Khi fit, các ảnh có GT được trọng số theo số vật thể thật
+để một ảnh ít vật thể không chi phối ước lượng. Sau khi khóa mô hình, việc xếp hạng chỉ dùng
+các đặc trưng dự đoán.
+
+\clearpage
+\section{Đánh giá theo ảnh và vật thể}
+EVAL và PILOT báo tỷ lệ ảnh review, tỷ lệ GT thuộc ảnh review, error recall, lift
+trên mỗi vật thể và error recall theo từng loại lỗi. Lift bằng tỷ lệ lỗi bắt được chia
+cho tỷ lệ GT được review. Các đối chứng gồm confidence thô, Platt, đếm box, công thức C
+trọng số cũ, độ bất định trung bình mỗi box, mô hình mật độ lỗi và hai oracle tham chiếu.
+Các ngân sách theo ảnh là 30\%, 40\% và 50\%. Khi đối chiếu theo vật thể, mỗi ảnh được giữ
+nguyên và số GT thực tế được báo cùng trần ngân sách. Oracle được phép dùng GT hoặc số lỗi
+đã chấm để minh họa giới hạn của việc xếp hạng.
+
+PILOT-BDD dùng 2.000 lượt paired bootstrap theo ảnh để tính CI 95\% cho chênh lệch error recall
+giữa C mới và các đối chứng chính. Tập PILOT này đã được xem ở vòng trước, nên các lần chọn
+công thức dựa trên kết quả của nó cần được xác nhận lại trên một tập mới.
+EVAL và PILOT Stage 5 đang chờ báo cáo suy luận đầy đủ.
+
+\section{Đo thao tác trên CVAT}
+Thực hiện review và gán tay trên cùng mẫu ảnh, ghi số ảnh hoàn tất, thời gian và số thao tác
+thêm, sửa, xóa box. Chấm cùng GT để đối chiếu chất lượng nhãn và tách lỗi FN. Bộ số đo cũ
+của Stage 3 được lưu làm đối chứng lịch sử. Thời gian và chất lượng nhãn sau thao tác
+của Stage 5 cần đo trên mẫu Stage 5.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.67\linewidth]{reliability_diagram_platt.png}
+\caption{Reliability diagram trên 4.000 ảnh CALIB. ECE được đo trên tập dùng để fit Platt.}
+\end{figure}
+\end{document}

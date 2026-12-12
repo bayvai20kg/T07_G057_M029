@@ -1,0 +1,18 @@
+{
+  "prediction_provenance": {
+    "model": "yolo11l_stage5_posttrain",
+    "checkpoint": "stage5-session.4",
+    "weights_sha256": "f219d5a25b9ab694b66f893eb336556d65370d9d54a853b9eac3418dd0641231",
+    "ultralytics": "8.4.210",
+    "inference": {
+      "imgsz": 1280,
+      "conf": 0.1,
+      "iou": 0.7,
+      "max_det": 300,
+      "augment": false,
+      "half": false
+    }
+  },
+  "batch_size": 4,
+  "split": "pilot"
+}
